@@ -1,0 +1,8 @@
+build/
+# CMSIS parts the build doesn't use
+Drivers/CMSIS/DSP/
+Drivers/CMSIS/NN/
+Drivers/CMSIS/RTOS/
+Drivers/CMSIS/RTOS2/
+Drivers/CMSIS/docs/
+Drivers/CMSIS/Core/
