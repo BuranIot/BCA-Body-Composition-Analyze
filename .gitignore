@@ -1,8 +1,35 @@
+# Whitelist: only these top-level folders go in the repo
+/*
+!/.gitignore
+!/Code/
+!/pi_core/
+!/lvgl_ui/
+!/docs/
+!/3dmodel/
+!/Body Composition Analyzer/
+
+# build output / caches
 build/
-# CMSIS parts the build doesn't use
-Drivers/CMSIS/DSP/
-Drivers/CMSIS/NN/
-Drivers/CMSIS/RTOS/
-Drivers/CMSIS/RTOS2/
-Drivers/CMSIS/docs/
-Drivers/CMSIS/Core/
+build-sim/
+__pycache__/
+.history/
+
+# backups, locks, archives
+*backup*
+*.bak*
+*.lck
+~*
+*.zip
+
+# third-party docs (link instead)
+*.pdf
+datasheet/
+
+# CMSIS parts the STM32 build doesn't use
+Code/Stm32/Drivers/CMSIS/DSP/
+Code/Stm32/Drivers/CMSIS/NN/
+Code/Stm32/Drivers/CMSIS/RTOS/
+Code/Stm32/Drivers/CMSIS/RTOS2/
+Code/Stm32/Drivers/CMSIS/docs/
+Code/Stm32/Drivers/CMSIS/Core/
+pasted file.html

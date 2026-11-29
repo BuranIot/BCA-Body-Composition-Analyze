@@ -1,0 +1,452 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<style>body{margin:0}img{max-width:100%}</style>
+<title>BIA Front End Schematic</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Chivo:wght@500;700;800&family=Source+Sans+3:wght@400;600&family=JetBrains+Mono:wght@400;600&display=swap">
+<style>
+/* Layout: a drafting table. Each circuit block is one sheet on a grid, read power → MCU → analog, then the real KiCad sheet. */
+:root {
+  --bg: #eef1ef;        /* drafting table */
+  --paper: #fbfcfa;     /* sheet */
+  --ink: #1b2528;       /* text */
+  --muted: #5b686b;
+  --rule: #cfd6d3;
+  --wire: #0d7a57;      /* wires, KiCad-ish green */
+  --sym: #8c2323;       /* symbol outlines */
+  --symfill: #f6efd8;   /* IC body */
+  --net: #2747b5;       /* net labels */
+  --pwr: #b4410f;       /* rails */
+  --accent: #0d7a57;
+  --display: "Chivo", "Helvetica Neue", Arial, sans-serif;
+  --body: "Source Sans 3", "Segoe UI", system-ui, sans-serif;
+  --mono: "JetBrains Mono", ui-monospace, "SFMono-Regular", Menlo, monospace;
+}
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
+  --bg: #0e1517; --paper: #141d20; --ink: #e3ebe8; --muted: #98a7a4; --rule: #2a383b;
+  --wire: #4fd3a0; --sym: #f08b7c; --symfill: #2a2a1e; --net: #93adff; --pwr: #ffaa6e; --accent: #4fd3a0; color-scheme: dark } }
+:root[data-theme="dark"] {
+  --bg: #0e1517; --paper: #141d20; --ink: #e3ebe8; --muted: #98a7a4; --rule: #2a383b;
+  --wire: #4fd3a0; --sym: #f08b7c; --symfill: #2a2a1e; --net: #93adff; --pwr: #ffaa6e; --accent: #4fd3a0; color-scheme: dark }
+
+body { background: var(--bg); color: var(--ink); font-family: var(--body); font-size: 15px; line-height: 1.5; }
+.wrap { max-width: 1240px; margin: 0 auto; padding-block: 28px 56px;
+  padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px));
+  display: grid; gap: 36px; }
+header { display: grid; gap: 14px; }
+.eyebrow { font-family: var(--mono); font-size: 12px; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
+h1 { font-family: var(--display); font-weight: 800; font-size: clamp(30px, 5vw, 48px); line-height: 1.05; margin: 0; text-wrap: balance; }
+h2 { font-family: var(--display); font-weight: 700; font-size: 22px; margin: 0; display: flex; align-items: baseline; gap: 12px; flex-wrap: wrap; }
+h2 small { font-family: var(--mono); font-weight: 400; font-size: 12px; color: var(--muted); letter-spacing: .04em; }
+h3 { font-family: var(--display); font-weight: 700; font-size: 16px; margin: 0; }
+.lede { max-width: 68ch; margin: 0; color: var(--muted); }
+.specs { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 1px; background: var(--rule); border: 1px solid var(--rule); }
+.specs div { background: var(--paper); padding: 10px 14px; min-width: 0; }
+.specs dt { font-family: var(--mono); font-size: 11px; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); }
+.specs dd { margin: 2px 0 0; font-family: var(--mono); font-size: 14px; font-variant-numeric: tabular-nums; }
+.flow { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; font-family: var(--mono); font-size: 12.5px; }
+.flow span.n { border: 1px solid var(--rule); background: var(--paper); padding: 3px 8px; border-radius: 3px; }
+.flow span.a { color: var(--accent); }
+.flow b { font-weight: 600; color: var(--net); }
+section { display: grid; gap: 14px; }
+.grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
+.card { background: var(--paper); border: 1px solid var(--rule); padding: 14px 16px 12px; display: grid; gap: 8px; min-width: 0; align-content: start; }
+.card.wide { grid-column: span 2; }
+.card p { margin: 0; color: var(--muted); font-size: 14px; max-width: 70ch; }
+.card .math { font-family: var(--mono); font-size: 12.5px; color: var(--ink); border-top: 1px dashed var(--rule); padding-top: 8px; }
+.sv { overflow-x: auto; }
+.sv svg { display: block; width: 100%; height: auto; min-width: 360px; }
+@media (max-width: 820px) { .grid { grid-template-columns: minmax(0, 1fr); } .card.wide { grid-column: auto; } }
+
+/* schematic drawing classes */
+svg .w { stroke: var(--wire); stroke-width: 1.6; fill: none; stroke-linecap: round; stroke-linejoin: round; }
+svg .s { stroke: var(--sym); stroke-width: 1.6; fill: none; stroke-linejoin: round; stroke-linecap: round; }
+svg .sf { stroke: var(--sym); stroke-width: 1.6; fill: var(--symfill); }
+svg .sk { fill: var(--sym); stroke: var(--sym); stroke-width: 1.2; }
+svg .dot { fill: var(--wire); }
+svg .dnp { stroke: var(--sym); stroke-width: 1.4; fill: none; stroke-dasharray: 3 3; opacity: .7; }
+svg text { font-family: var(--mono); font-size: 11px; fill: var(--ink); }
+svg .ref { font-weight: 600; fill: var(--sym); }
+svg .val { fill: var(--muted); font-size: 10.5px; }
+svg .net { fill: var(--net); font-weight: 600; }
+svg .netb { stroke: var(--net); fill: none; stroke-width: 1.2; }
+svg .rail { fill: var(--pwr); font-weight: 600; }
+svg .railk { stroke: var(--pwr); stroke-width: 1.6; fill: none; }
+svg .pin { fill: var(--muted); font-size: 9.5px; }
+svg .pname { font-size: 10.5px; }
+svg .note { fill: var(--muted); font-size: 10px; font-style: italic; }
+svg .body { fill: color-mix(in srgb, var(--accent) 10%, transparent); stroke: var(--muted); stroke-dasharray: 4 3; stroke-width: 1.2; }
+
+/* KiCad sheet viewer */
+.viewer { background: var(--paper); border: 1px solid var(--rule); display: grid; }
+.vbar { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; padding: 8px 10px; border-bottom: 1px solid var(--rule); font-family: var(--mono); font-size: 12px; color: var(--muted); }
+.vbar button { font: inherit; color: var(--ink); background: var(--bg); border: 1px solid var(--rule); padding: 4px 10px; border-radius: 3px; cursor: pointer; }
+.vbar button:hover { border-color: var(--accent); }
+.vbar button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.stage { position: relative; overflow: hidden; height: min(72vh, 760px); background: #f5f4ef; cursor: grab; touch-action: none; }
+.stage.drag { cursor: grabbing; }
+.stage img { position: absolute; left: 0; top: 0; max-width: none; transform-origin: 0 0; user-select: none; -webkit-user-drag: none; }
+.foot { display: grid; gap: 6px; font-size: 14px; color: var(--muted); max-width: 80ch; }
+.foot ul { margin: 0; padding-left: 18px; display: grid; gap: 4px; }
+code { font-family: var(--mono); font-size: 13px; }
+@media (prefers-reduced-motion: no-preference) { .stage img { transition: transform .12s ease-out; } .stage.drag img { transition: none; } }
+</style>
+
+</head><body>
+<div class="wrap">
+<header>
+  <div class="eyebrow">KiCad 10 · single sheet · rev A · 2026-11-08</div>
+  <h1>BIA front end</h1>
+  <p class="lede">Tetrapolar bioimpedance front end: the MCU's DAC drives a Howland current source through the body, then two ADC channels read the voltage across the body and the voltage across a 1 kΩ reference resistor. Every block below is redrawn from the current schematic, with the same reference designators, values and net names. The real KiCad sheet is at the end.</p>
+  <dl class="specs">
+    <div><dt>Frequencies</dt><dd>5 / 50 / 100 kHz</dd></div>
+    <div><dt>Excitation</dt><dd>200 µA peak</dd></div>
+    <div><dt>Analog rail</dt><dd>+3V3A, VMID = 1.65 V</dd></div>
+    <div><dt>MCU</dt><dd>STM32G431KBT6 · LQFP32</dd></div>
+    <div><dt>Impedance</dt><dd>Z = (V<sub>body</sub>/V<sub>Rref</sub>)·Rref·(G<sub>I</sub>/G<sub>V</sub>)</dd></div>
+  </dl>
+  <div class="flow" aria-label="Signal path">
+    <span class="n"><b>PA4</b> DAC</span><span class="a">→</span>
+    <span class="n">R7·C32 194 kHz</span><span class="a">→</span>
+    <span class="n">U1B buffer</span><span class="a">→</span>
+    <span class="n">U2A Howland</span><span class="a">→</span>
+    <span class="n">C35+C36</span><span class="a">→</span>
+    <span class="n">I+ · body · I−</span><span class="a">→</span>
+    <span class="n">Rref R9 1k → VMID</span>
+  </div>
+  <div class="flow" aria-label="Readout paths">
+    <span class="n">V+ / V−</span><span class="a">→</span><span class="n">INA1 G≈2.98</span><span class="a">→</span><span class="n"><b>PA0</b> ADC_BODY</span>
+    <span style="width:18px"></span>
+    <span class="n">Rref top</span><span class="a">→</span><span class="n">U2B G≈3.00</span><span class="a">→</span><span class="n"><b>PA1</b> ADC_CUR</span>
+  </div>
+</header>
+
+<section>
+  <h2>Power <small>5 V in → +5V → +3V3 → +3V3A</small></h2>
+  <div class="grid">
+    <div class="card"><h3>Input 5 V</h3><p>Screw terminal, PTC fuse, SS54 reverse-polarity Schottky, SMBJ5.0A TVS and 470 µF bulk.</p><div class="sv"><svg id="b-in" viewBox="0 0 500 150" role="img" aria-label="5 V input schematic"></svg></div></div>
+    <div class="card"><h3>5 V out to Raspberry Pi</h3><p>Own ferrite and bulk cap. These traces are 1.5 mm on the board (Pi draws up to about 3 A).</p><div class="sv"><svg id="b-pi" viewBox="0 0 420 150" role="img" aria-label="Pi 5 V output schematic"></svg></div></div>
+    <div class="card"><h3>LDO +5V → +3V3</h3><p>AMS1117-3.3. Its datasheet asks for 22 µF tantalum on the output for stability.</p><div class="sv"><svg id="b-ldo" viewBox="0 0 440 160" role="img" aria-label="LDO schematic"></svg></div></div>
+    <div class="card"><h3>Ferrite +3V3 → +3V3A</h3><p>Separate analog rail for the op-amps, the INA and VDDA.</p><div class="sv"><svg id="b-fb" viewBox="0 0 400 160" role="img" aria-label="Analog rail filter schematic"></svg></div></div>
+  </div>
+</section>
+
+<section>
+  <h2>MCU <small>STM32G431KBT6 · pins checked against DS12589 Rev 6</small></h2>
+  <div class="grid">
+    <div class="card wide"><h3>U5 pin map</h3><p>Only the pins in use are drawn. The other 15 I/O pins have no-connect flags. Pin numbers are LQFP32.</p><div class="sv"><svg id="b-mcu" viewBox="0 0 700 360" role="img" aria-label="MCU pin map"></svg></div></div>
+    <div class="card"><h3>Decoupling</h3><p>100 nF per VDD pin plus 4.7 µF. VDDA and VREF+ share pin 15 on LQFP32, so it gets 10 nF + 1 µF + 100 nF.</p><div class="sv"><svg id="b-dec" viewBox="0 0 540 150" role="img" aria-label="Decoupling capacitors"></svg></div></div>
+    <div class="card"><h3>Clock, reset, boot</h3><p>8 MHz HC49 crystal with 20 pF C0G loads. Pick the crystal's CL first, then set C18/C19. BOOT0 on PB8 is pulled down.</p><div class="sv"><svg id="b-clk" viewBox="0 0 610 150" role="img" aria-label="Clock reset and boot"></svg></div></div>
+    <div class="card wide"><h3>SWD and UART to Pi</h3><p>J4 order is 3V3 / SWCLK / GND / SWDIO / NRST, so match it to your probe. J5 is 3.3 V logic: Pi RX goes to TX (PA9).</p><div class="sv"><svg id="b-io" viewBox="0 0 640 150" role="img" aria-label="SWD and UART headers"></svg></div></div>
+  </div>
+</section>
+
+<section>
+  <h2>Analog <small>everything referenced to VMID</small></h2>
+  <div class="grid">
+    <div class="card"><h3>1 · VMID = 1.65 V</h3><p>Divider from +3V3A, filtered by 10 µF, buffered by U1A. Every analog block uses VMID as its midpoint.</p><div class="sv"><svg id="b-vmid" viewBox="0 0 470 200" role="img" aria-label="VMID buffer"></svg></div></div>
+    <div class="card"><h3>2 · DAC filter and buffer</h3><p>RC low-pass on the DAC staircase, then U1B drives the Howland input.</p><div class="sv"><svg id="b-dac" viewBox="0 0 470 200" role="img" aria-label="DAC filter and buffer"></svg></div><div class="math">fc = 1 / (2π · 1 kΩ · 820 pF) ≈ 194 kHz</div></div>
+    <div class="card wide"><h3>3 · Howland current source</h3><p>R1 = R2 = R3 = R4 = 4.7 kΩ at 0.1 %. The load hangs off VL through two series 10 µF caps, so a single shorted cap still blocks DC. R8 gives the source a DC path that the caps remove. C33 is a footprint for compensation, not fitted.</p><div class="sv"><svg id="b-how" viewBox="0 0 640 310" role="img" aria-label="Howland current source"></svg></div><div class="math">I<sub>out</sub> = (V<sub>VIN_BUF</sub> − VMID) / R1 → 0.94 V pk / 4.7 kΩ = 200 µA pk · test pads TP1 VIN_BUF, TP2 VL, TP3 VA</div></div>
+    <div class="card"><h3>4/5 · Patient path</h3><p>J2 takes four electrodes. Current goes in at I+ and returns from I− through Rref to VMID. V+ and V− sense the body voltage between them.</p><div class="sv"><svg id="b-pat" viewBox="0 0 470 215" role="img" aria-label="Patient path and electrodes"></svg></div></div>
+    <div class="card"><h3>7 · Current channel</h3><p>U2B amplifies the voltage on top of Rref.</p><div class="sv"><svg id="b-cur" viewBox="0 0 550 210" role="img" aria-label="Current sense channel"></svg></div><div class="math">G<sub>I</sub> = 1 + 10k / 4.99k = 3.004 (5k asked, E96 used)</div></div>
+    <div class="card wide"><h3>6 · Body voltage, INA1</h3><p>The two input chains are identical: 1 kΩ series, 1 MΩ bias to VMID, BAT54S clamp to the rails. INA1 is an AD8226 drawn with the AD8421 symbol, which has the same pin assignment. <strong>Its pinout is not yet checked against the AD8226 datasheet.</strong></p><div class="sv"><svg id="b-ina" viewBox="0 0 730 330" role="img" aria-label="Instrumentation amplifier channel"></svg></div><div class="math">G<sub>V</sub> = 1 + 49.4 kΩ / R14 (24.9 kΩ) ≈ 2.98 · REF = VMID · output RC 100 Ω / 1 nF</div></div>
+  </div>
+</section>
+
+<section>
+  <h2>KiCad sheet <small>BIA_FrontEnd.kicad_sch · A3 · drag to pan, wheel or buttons to zoom</small></h2>
+  <div class="viewer">
+    <div class="vbar">
+      <button type="button" id="zin" aria-label="Zoom in">+</button>
+      <button type="button" id="zout" aria-label="Zoom out">−</button>
+      <button type="button" id="zfit">Fit</button>
+      <span id="zpct">100%</span>
+    </div>
+    <div class="stage" id="stage"><img id="sheet" src="schematic.svg" alt="Full KiCad schematic sheet of the BIA front end" draggable="false"></div>
+  </div>
+</section>
+
+<div class="foot">
+  <h3>Open items on this revision</h3>
+  <ul>
+    <li>INA1 pinout and its input range at 3.3 V still need checking against the AD8226 datasheet.</li>
+    <li>Howland compliance: Z<sub>body</sub> plus electrode impedance must stay under about 3 kΩ at 200 µA.</li>
+    <li>D1 drops about 0.45 V at 3 A, so the Pi sees about 4.5 V.</li>
+    <li>Calibrate G<sub>I</sub>/G<sub>V</sub> (3.004 vs 2.98) in firmware. On the G431, PA0 is ADC12_IN1 and PA1 is ADC12_IN2.</li>
+  </ul>
+</div>
+</div>
+
+<script>
+(() => {
+const NS = 'http://www.w3.org/2000/svg';
+let out = [];
+const P = s => out.push(s);
+const t = (x, y, s, cls = '', a = 'start') => P(`<text x="${x}" y="${y}" class="${cls}" text-anchor="${a}">${s}</text>`);
+const w = (...pts) => { const p = []; for (let i = 0; i < pts.length; i += 2) p.push(pts[i] + ',' + pts[i + 1]); P(`<polyline class="w" points="${p.join(' ')}"/>`); };
+const dot = (x, y) => P(`<circle class="dot" cx="${x}" cy="${y}" r="2.8"/>`);
+const gnd = (x, y) => P(`<path class="w" d="M${x} ${y} v8"/><path class="s" d="M${x - 8} ${y + 8} h16 M${x - 5} ${y + 11.5} h10 M${x - 2} ${y + 15} h4"/>`);
+const rail = (x, y, name, a = 'middle') => { P(`<path class="w" d="M${x} ${y} v-10"/><path class="railk" d="M${x - 6} ${y - 10} h12 M${x} ${y - 10} l-4 5 M${x} ${y - 10} l4 5"/>`); t(x, y - 15, name, 'rail', a); };
+// net label: point (x,y); dir 'r' => flag extends right of the point, 'l' => left
+const net = (x, y, name, dir = 'r') => {
+  const wd = name.length * 6.8 + 12, s = dir === 'r' ? 1 : -1;
+  P(`<path class="netb" d="M${x} ${y} l${6 * s} -7 h${(wd - 6) * s} v14 h${-(wd - 6) * s} z"/>`);
+  t(x + s * (wd / 2 + 3), y + 4, name, 'net', 'middle');
+};
+// two-terminal part between (x1,y1) and (x2,y2), axis-aligned. body: function(L) -> svg in local coords along +x
+function two(x1, y1, x2, y2, L, body, ref, val, o = {}) {
+  const h = y1 === y2, len = h ? Math.abs(x2 - x1) : Math.abs(y2 - y1), sg = h ? Math.sign(x2 - x1) : Math.sign(y2 - y1);
+  const cx = (x1 + x2) / 2, cy = (y1 + y2) / 2, k = (len - L) / 2;
+  const ax = h ? x1 + sg * k : x1, ay = h ? y1 : y1 + sg * k, bx = h ? x2 - sg * k : x2, by = h ? y2 : y2 - sg * k;
+  w(x1, y1, ax, ay); w(bx, by, x2, y2);
+  const ang = h ? (sg > 0 ? 0 : 180) : (sg > 0 ? 90 : -90);
+  P(`<g transform="translate(${cx} ${cy}) rotate(${ang})">${body(L)}</g>`);
+  if (h) { t(cx, cy - (o.up || 12), ref, 'ref', 'middle'); if (val) t(cx, cy + (o.dn || 21), val, 'val', 'middle'); }
+  else { const l = o.side === 'l', dx = l ? -13 : 13, a = l ? 'end' : 'start'; t(cx + dx, cy - 2, ref, 'ref', a); if (val) t(cx + dx, cy + 11, val, 'val', a); }
+}
+const RES = L => { const n = 6, st = L / n; let d = `M${-L / 2} 0 l${st / 2} -5`; for (let i = 0; i < n - 1; i++) d += ` l${st} ${i % 2 ? -10 : 10}`; d += ` l${st / 2} ${-5 * (n % 2 ? -1 : 1)}`; return `<path class="s" d="${d}"/>`; };
+const CAP = () => `<path class="s" d="M-4 -9 V9 M4 -9 V9"/>`;
+const PCAP = () => `<path class="s" d="M-4 -9 V9"/><path class="s" d="M6 -9 Q1 0 6 9"/><path class="s" d="M-12 -12 h6 M-9 -15 v6"/>`;
+const DIODE = k => () => `<path class="sk" d="M-6 -7 L6 0 L-6 7 Z"/>` + (k === 'sch' ? `<path class="s" d="M3 -4 V-7 H6 V7 H9 V4"/>` : k === 'tvs' ? `<path class="s" d="M4 -9 L6 -7 V7 L8 9"/>` : `<path class="s" d="M6 -7 V7"/>`);
+const FER = () => `<rect class="sf" x="-11" y="-4.5" width="22" height="9" rx="1"/><path class="s" d="M-11 4.5 L11 -4.5" opacity=".5"/>`;
+const PTC = () => `<rect class="s" x="-11" y="-4.5" width="22" height="9"/><path class="s" d="M-15 9 L9 -9 h6"/>`;
+const XTAL = () => `<rect class="s" x="-4" y="-7" width="8" height="14"/><path class="s" d="M-8 -9 V9 M8 -9 V9"/>`;
+const SW = () => `<circle class="s" cx="-9" cy="0" r="2"/><circle class="s" cx="9" cy="0" r="2"/><path class="s" d="M-7 -1 L9 -8 M1 -5 V-13 M-4 -13 h10"/>`;
+function opamp(x, y, ref, val) {
+  P(`<path class="sf" d="M${x - 25} ${y - 27} L${x + 27} ${y} L${x - 25} ${y + 27} Z"/>`);
+  P(`<path class="s" d="M${x - 35} ${y - 12} h10 M${x - 35} ${y + 12} h10 M${x + 27} ${y} h8"/>`);
+  t(x - 19, y - 8, '−', 'pname'); t(x - 19, y + 16, '+', 'pname');
+  t(x - 4, y - 30, ref, 'ref', 'middle'); if (val) t(x - 4, y + 40, val, 'val', 'middle');
+  return { m: [x - 35, y - 12], p: [x - 35, y + 12], o: [x + 35, y] };
+}
+function clamp(x, y, ref) { // BAT54S: node -> +3V3A (upper diode), GND -> node (lower diode)
+  two(x, y, x, y - 40, 14, DIODE('sch'), '', ''); rail(x, y - 40, '+3V3A');
+  two(x, y + 40, x, y, 14, DIODE('sch'), '', ''); gnd(x, y + 40);
+  t(x + 11, y - 18, ref, 'ref'); t(x + 11, y + 26, 'BAT54S', 'val'); dot(x, y);
+}
+function tp(x, y, name) { P(`<circle class="s" cx="${x}" cy="${y - 12}" r="4.5"/>`); w(x, y, x, y - 7.5); t(x + 8, y - 14, name, 'val'); }
+function draw(id, fn) { out = []; fn(); const el = document.getElementById(id); el.innerHTML = out.join(''); el.style.maxWidth = (el.viewBox.baseVal.width * 1.15) + 'px'; }
+
+// ---------------- power
+draw('b-in', () => {
+  P('<rect class="sf" x="18" y="34" width="20" height="62" rx="2"/>'); t(14, 26, 'J1', 'ref'); t(14, 118, '5V_IN', 'val');
+  P('<circle class="s" cx="28" cy="50" r="3.5"/><circle class="s" cx="28" cy="80" r="3.5"/>');
+  w(38, 50, 50, 50); two(50, 50, 130, 50, 26, PTC, 'F1', 'PTC 3A hold');
+  w(130, 50, 150, 50); t(140, 42, 'VIN_F', 'pin', 'middle');
+  two(150, 50, 220, 50, 14, DIODE('sch'), 'D1', 'SS54');
+  w(220, 50, 430, 50); dot(270, 50); dot(340, 50);
+  two(270, 120, 270, 50, 14, DIODE('tvs'), 'D2', 'SMBJ5.0A'); gnd(270, 120);
+  two(340, 50, 340, 120, 14, PCAP, 'C1', '470µ/10V'); gnd(340, 120);
+  rail(430, 50, '+5V'); w(38, 80, 60, 80, 60, 120); gnd(60, 120);
+});
+draw('b-pi', () => {
+  rail(40, 50, '+5V'); w(40, 50, 60, 50); two(60, 50, 140, 50, 24, FER, 'FB1', '≥3 A bead');
+  w(140, 50, 330, 50); dot(220, 50); t(180, 44, '+5V_PI', 'rail', 'middle');
+  two(220, 50, 220, 115, 14, PCAP, 'C2', '470µ/10V'); gnd(220, 115);
+  P('<rect class="sf" x="330" y="34" width="20" height="62" rx="2"/><circle class="s" cx="340" cy="50" r="3.5"/><circle class="s" cx="340" cy="80" r="3.5"/>');
+  t(356, 54, '1', 'pin'); t(356, 84, '2', 'pin'); t(330, 26, 'J3 5V_PI', 'ref');
+  w(330, 80, 300, 80, 300, 115); gnd(300, 115);
+});
+draw('b-ldo', () => {
+  rail(30, 60, '+5V'); w(30, 60, 160, 60); dot(90, 60);
+  two(90, 60, 90, 125, 8, CAP, 'C3', '10µ', { side: 'l' }); gnd(90, 125);
+  P('<rect class="sf" x="160" y="42" width="100" height="48" rx="2"/>');
+  t(210, 34, 'U4  AMS1117-3.3', 'ref', 'middle'); t(166, 64, 'VIN 3', 'pname'); t(254, 64, '2 VOUT', 'pname', 'end'); t(210, 84, 'GND 1', 'pname', 'middle');
+  w(210, 90, 210, 125); gnd(210, 125);
+  w(260, 60, 400, 60); dot(330, 60);
+  two(330, 60, 330, 125, 14, PCAP, 'C4', '22µ tant'); gnd(330, 125);
+  rail(400, 60, '+3V3');
+});
+draw('b-fb', () => {
+  rail(30, 60, '+3V3'); w(30, 60, 60, 60); two(60, 60, 140, 60, 24, FER, 'FB2', '600R@100M');
+  w(140, 60, 350, 60); dot(210, 60); dot(280, 60);
+  two(210, 60, 210, 125, 8, CAP, 'C5', '10µ'); gnd(210, 125);
+  two(280, 60, 280, 125, 8, CAP, 'C6', '100n'); gnd(280, 125);
+  rail(350, 60, '+3V3A');
+});
+
+// ---------------- MCU
+draw('b-mcu', () => {
+  const X0 = 250, X1 = 450;
+  P(`<rect class="sf" x="${X0}" y="30" width="${X1 - X0}" height="310" rx="2"/>`);
+  t((X0 + X1) / 2, 22, 'U5  STM32G431KBT6', 'ref', 'middle');
+  const L = [[4, 'PG10-NRST', 'NRST', 'n'], [2, 'PF0-OSC_IN', 'OSC_IN', 'n'], [3, 'PF1-OSC_OUT', 'OSC_OUT', 'n'], [31, 'PB8-BOOT0', 'BOOT0', 'n'],
+             [1, 'VDD', '+3V3', 'r'], [17, 'VDD', '+3V3', 'r'], [15, 'VDDA/VREF+', '+3V3A', 'r'], [14, 'VSSA', 'GND', 'g'], [16, 'VSS', 'GND', 'g'], [32, 'VSS', 'GND', 'g']];
+  L.forEach(([n, nm, netn, k], i) => {
+    const y = 60 + i * 28; w(X0 - 30, y, X0, y); t(X0 - 4, y - 4, n, 'pin', 'end'); t(X0 + 6, y + 4, nm, 'pname');
+    if (k === 'n') net(X0 - 30, y, netn, 'l');
+    else { t(X0 - 36, y + 4, netn, k === 'r' ? 'rail' : 'val', 'end'); }
+  });
+  const R = [[5, 'PA0', 'ADC12_IN1', 'ADC_BODY'], [6, 'PA1', 'ADC12_IN2', 'ADC_CUR'], [9, 'PA4', 'DAC1_OUT1', 'DAC_OUT'],
+             [19, 'PA9', 'USART1_TX', 'UART_TX'], [20, 'PA10', 'USART1_RX', 'UART_RX'], [23, 'PA13', 'SWDIO', 'SWDIO'], [24, 'PA14', 'SWCLK', 'SWCLK']];
+  R.forEach(([n, nm, fn, netn], i) => {
+    const y = 60 + i * 34; w(X1, y, X1 + 30, y); t(X1 + 4, y - 4, n, 'pin'); t(X1 - 6, y + 4, nm, 'pname', 'end'); t(X1 - 6, y + 15, fn, 'pin', 'end');
+    net(X1 + 30, y, netn, 'r');
+  });
+  t(X1 - 6, 318, '15 unused I/O: no-connect', 'note', 'end');
+});
+draw('b-dec', () => {
+  rail(30, 45, '+3V3'); w(30, 45, 200, 45); w(60, 110, 200, 110); dot(60, 45); dot(130, 45); dot(130, 110);
+  w(30, 45, 60, 45);
+  [[60, 'C10', '100n p1'], [130, 'C11', '100n p17'], [200, 'C14', '4.7µ']].forEach(([x, r, v]) => two(x, 45, x, 110, 8, CAP, r, v));
+  gnd(130, 110);
+  rail(290, 45, '+3V3A'); w(290, 45, 460, 45); w(320, 110, 460, 110); dot(320, 45); dot(390, 45); dot(390, 110);
+  [[320, 'C16', '10n p15'], [390, 'C17', '1µ p15'], [460, 'C15', '100n p15']].forEach(([x, r, v]) => two(x, 45, x, 110, 8, CAP, r, v));
+  gnd(390, 110);
+});
+draw('b-clk', () => {
+  net(70, 45, 'OSC_IN', 'l'); w(70, 45, 100, 45); dot(100, 45);
+  two(100, 45, 200, 45, 18, XTAL, 'Y1', '8 MHz'); w(200, 45, 230, 45); dot(200, 45); net(230, 45, 'OSC_OUT', 'r');
+  two(100, 45, 100, 110, 8, CAP, 'C18', '20p', { side: 'l' }); gnd(100, 110);
+  two(200, 45, 200, 110, 8, CAP, 'C19', '20p'); gnd(200, 110);
+  net(370, 45, 'NRST', 'l'); w(370, 45, 460, 45); dot(400, 45);
+  two(400, 45, 400, 110, 22, SW, 'SW1', 'RESET', { side: 'l' }); gnd(400, 110);
+  two(460, 45, 460, 110, 8, CAP, 'C20', '100n'); gnd(460, 110);
+  net(540, 45, 'BOOT0', 'r'); two(540, 45, 540, 110, 26, RES, 'R20', '10k', { side: 'l' }); gnd(540, 110);
+});
+draw('b-io', () => {
+  const hdr = (x, y0, n, ref, val) => { P(`<rect class="sf" x="${x}" y="${y0 - 14}" width="20" height="${n * 22 + 6}" rx="2"/>`); t(x, y0 - 22, ref, 'ref'); t(x + 26, y0 - 22, val, 'val'); };
+  hdr(220, 30, 5, 'J4', 'SWD');
+  [['+3V3', 'r'], ['SWCLK', 'n'], ['GND', 'g'], ['SWDIO', 'n'], ['NRST', 'n']].forEach(([n, k], i) => {
+    const y = 30 + i * 22; P(`<circle class="s" cx="230" cy="${y}" r="3"/>`); t(246, y + 4, i + 1, 'pin'); w(220, y, 190, y);
+    if (k === 'n') net(190, y, n, 'l'); else t(184, y + 4, n, k === 'r' ? 'rail' : 'val', 'end');
+  });
+  hdr(470, 41, 3, 'J5', 'UART_PI');
+  [['UART_TX', 'TX ← PA9 (to Pi RX)'], ['UART_RX', 'RX → PA10 (from Pi TX)'], ['GND', '']].forEach(([n, d], i) => {
+    const y = 41 + i * 22; P(`<circle class="s" cx="480" cy="${y}" r="3"/>`); t(496, y + 4, i + 1, 'pin'); w(470, y, 440, y);
+    if (n === 'GND') t(434, y + 4, 'GND', 'val', 'end'); else net(440, y, n, 'l');
+    if (d) t(510, y + 4, d, 'note');
+  });
+});
+
+// ---------------- analog
+draw('b-vmid', () => {
+  rail(60, 40, '+3V3A'); two(60, 40, 60, 100, 26, RES, 'R5', '10k', { side: 'l' }); dot(60, 100);
+  two(60, 100, 60, 165, 26, RES, 'R6', '10k', { side: 'l' }); gnd(60, 165);
+  w(60, 100, 235, 100); dot(120, 100); t(170, 94, 'VMID_DIV', 'val', 'middle');
+  two(120, 100, 120, 165, 8, CAP, 'C30', '10µ'); gnd(120, 165);
+  const u = opamp(270, 88, 'U1A', 'MCP6022');
+  w(u.m[0], u.m[1], 220, 76, 220, 40, 330, 40, 330, 88); w(u.o[0], u.o[1], 400, 88); dot(330, 88); net(400, 88, 'VMID', 'r');
+  rail(400, 150, '+3V3A'); two(400, 150, 400, 190, 8, CAP, 'C31', '100n U1', { side: 'l' }); gnd(400, 190);
+});
+draw('b-dac', () => {
+  net(55, 100, 'DAC_OUT', 'l'); two(55, 100, 140, 100, 26, RES, 'R7', '1k'); dot(170, 100);
+  w(140, 100, 235, 100); t(200, 94, 'DAC_RC', 'val', 'middle');
+  two(170, 100, 170, 165, 8, CAP, 'C32', '820p C0G'); gnd(170, 165);
+  const u = opamp(270, 88, 'U1B', 'MCP6022');
+  w(u.m[0], u.m[1], 220, 76, 220, 40, 330, 40, 330, 88); w(u.o[0], u.o[1], 380, 88); dot(330, 88); tp(355, 88, 'TP1');
+  net(380, 88, 'VIN_BUF', 'r');
+});
+draw('b-how', () => {
+  const u = opamp(330, 150, 'U2A', 'MCP6022');
+  // R1: VIN_BUF -> VL (+in)
+  net(70, 220, 'VIN_BUF', 'l'); two(70, 220, 170, 220, 30, RES, 'R1', '4.7k'); w(170, 220, 260, 220);
+  w(260, 220, 260, u.p[1], u.p[0], u.p[1]); dot(260, 220); tp(200, 220, 'TP2 VL');
+  // R2: VL -> VA
+  two(260, 220, 420, 220, 30, RES, 'R2', '4.7k'); w(420, 220, 420, 150);
+  // R3: VMID -> HW_N (−in)
+  net(70, 90, 'VMID', 'l'); two(70, 90, 170, 90, 30, RES, 'R3', '4.7k'); w(170, 90, 260, 90, 260, u.m[1], u.m[0], u.m[1]); dot(260, 90);
+  t(268, 120, 'HW_N', 'val');
+  // R4: HW_N -> VA, C33 DNP in parallel
+  w(260, 90, 260, 55); two(260, 55, 420, 55, 30, RES, 'R4', '4.7k'); w(420, 55, 420, 150); dot(260, 55); dot(420, 55);
+  w(260, 55, 260, 22, 315, 22); w(365, 22, 420, 22, 420, 55);
+  P('<g transform="translate(340 22)"><path class="dnp" d="M-25 0 h21 M-4 -9 V9 M4 -9 V9 M4 0 h21"/><path class="s" d="M-9 -10 L9 10 M9 -10 L-9 10" opacity=".8"/></g>');
+  t(432, 26, 'C33 10p DNP', 'ref');
+  // output VA
+  w(u.o[0], u.o[1], 470, 150); dot(420, 150); tp(450, 150, 'TP3 VA');
+  // load from VL
+  w(260, 220, 260, 275); dot(260, 275);
+  two(260, 275, 140, 275, 30, RES, 'R8', '47k bleed', { dn: 21 }); net(140, 275, 'VMID', 'l');
+  two(260, 275, 350, 275, 8, CAP, 'C35', '10µ', { up: 14 }); w(350, 275, 380, 275); t(365, 267, 'IP_MID', 'pin', 'middle');
+  two(380, 275, 470, 275, 8, CAP, 'C36', '10µ', { up: 14 }); net(470, 275, 'ELEC_IP → J2.1', 'r');
+  rail(560, 120, '+3V3A'); two(560, 120, 560, 170, 8, CAP, 'C34', '100n U2'); gnd(560, 170);
+});
+draw('b-pat', () => {
+  P('<rect class="sf" x="250" y="30" width="22" height="140" rx="2"/>'); t(250, 22, 'J2 ELECTRODES', 'ref');
+  const pins = [['ELEC_IP', 'I+'], ['ELEC_VP', 'V+'], ['ELEC_VN', 'V−'], ['RREF_TOP', 'I−']];
+  P('<rect class="body" x="350" y="30" width="96" height="146" rx="34"/>'); t(398, 196, 'body segment', 'note', 'middle');
+  pins.forEach(([n, lab], i) => {
+    const y = 48 + i * 36; P(`<circle class="s" cx="261" cy="${y}" r="3.5"/>`); t(280, y - 4, i + 1, 'pin');
+    w(272, y, 360, y); P(`<rect class="sk" x="356" y="${y - 6}" width="8" height="12" rx="2"/>`); t(372, y + 4, lab, 'ref');
+    if (i < 3) { w(250, y, 200, y); net(200, y, n, 'l'); }
+  });
+  const y4 = 48 + 3 * 36; w(250, y4, 170, y4); dot(170, y4);
+  two(170, y4, 70, y4, 30, RES, 'R9 Rref', '1k 0.1%'); net(70, y4, 'VMID', 'l');
+  w(170, y4, 170, 192, 150, 192); net(150, 192, 'RREF_TOP', 'l');
+});
+draw('b-cur', () => {
+  const u = opamp(250, 128, 'U2B', 'MCP6022');
+  net(120, 140, 'RREF_TOP', 'l'); w(120, 140, u.p[0], u.p[1]);
+  w(u.m[0], u.m[1], 195, 116, 195, 55); dot(195, 55);
+  two(195, 55, 320, 55, 30, RES, 'R16 Rf', '10k'); w(320, 55, 320, 128);
+  two(195, 55, 100, 55, 30, RES, 'R17 Rg', '4.99k'); net(100, 55, 'VMID', 'l');
+  t(188, 104, 'CUR_N', 'val', 'end');
+  w(u.o[0], u.o[1], 340, 128); dot(320, 128);
+  two(340, 128, 410, 128, 26, RES, 'R18', '100R'); w(410, 128, 470, 128); dot(425, 128);
+  two(425, 128, 425, 185, 8, CAP, 'C39', '1n', { side: 'l' }); gnd(425, 185);
+  clamp(455, 128, 'D6'); net(470, 128, 'ADC_CUR', 'r');
+});
+draw('b-ina', () => {
+  const X = 400, Y = 170; // INA triangle
+  P(`<path class="sf" d="M${X - 35} ${Y - 100} L${X + 70} ${Y} L${X - 35} ${Y + 100} Z"/>`);
+  t(X + 2, Y - 4, 'INA1', 'ref', 'middle'); t(X + 2, Y + 10, 'AD8226', 'val', 'middle');
+  const inP = Y - 80, inN = Y + 80;
+  P(`<path class="s" d="M${X - 50} ${inP} h15 M${X - 50} ${inN} h15"/>`);
+  t(X - 30, inP + 4, '+IN 4', 'pname'); t(X - 30, inN + 4, '−IN 1', 'pname');
+  // RG pins 2,3 with R14
+  P(`<path class="s" d="M${X - 35} ${Y - 18} h-20 M${X - 35} ${Y + 18} h-20"/>`);
+  t(X - 30, Y - 14, 'RG 3', 'pin'); t(X - 30, Y + 22, 'RG 2', 'pin');
+  two(X - 55, Y - 18, X - 55, Y + 18, 24, RES, 'R14', '24.9k', { side: 'l' });
+  // supply + ref on the edges
+  const ex = X + 10, eu = Y - 100 * (1 - 45 / 105), el = Y + 100 * (1 - 45 / 105);
+  w(ex, eu, ex, eu - 20); rail(ex, eu - 20, '+3V3A'); t(ex + 6, eu + 10, '8', 'pin');
+  const rx = X - 10, rl = Y + 100 * (1 - 25 / 105);
+  w(rx, rl, rx, rl + 34); net(rx, rl + 34, 'VMID', 'l'); t(rx + 4, rl - 4, 'REF 6', 'pin');
+  w(ex, el, ex, el + 22); gnd(ex, el + 22); t(ex + 6, el - 2, '5', 'pin');
+  rail(X + 140, Y - 110, '+3V3A'); two(X + 140, Y - 110, X + 140, Y - 65, 8, CAP, 'C37', '100n INA1'); gnd(X + 140, Y - 65);
+  // input chains
+  [[inP, 'ELEC_VP', 'R10', 'R12', 'D3', 'INA_P'], [inN, 'ELEC_VN', 'R11', 'R13', 'D4', 'INA_N']].forEach(([y, nIn, rs, rb, d, nn], i) => {
+    net(60, y, nIn, 'l'); two(60, y, 150, y, 28, RES, rs, '1k'); w(150, y, X - 50, y);
+    const bx = 180, dir = i ? -1 : 1; dot(bx, y);
+    two(bx, y, bx, y + dir * 55, 28, RES, rb, '1M', { side: 'l' }); net(bx, y + dir * 55, 'VMID', 'r');
+    clamp(280, y, d); t(220, y - 6, nn, 'val', 'middle');
+  });
+  // output
+  const ox = X + 70; w(ox, Y, ox + 20, Y); two(ox + 20, Y, ox + 90, Y, 26, RES, 'R15', '100R'); w(ox + 90, Y, ox + 165, Y);
+  dot(ox + 110, Y); two(ox + 110, Y, ox + 110, Y + 60, 8, CAP, 'C38', '1n', { side: 'l' }); gnd(ox + 110, Y + 60);
+  clamp(ox + 145, Y, 'D5'); net(ox + 165, Y, 'ADC_BODY', 'r');
+  t(ox + 4, Y - 6, '7', 'pin');
+});
+
+// ---------------- sheet viewer
+const st = document.getElementById('stage'), im = document.getElementById('sheet'), pct = document.getElementById('zpct');
+let s = 1, tx = 0, ty = 0, base = 1;
+const apply = () => { im.style.transform = `translate(${tx}px, ${ty}px) scale(${s})`; pct.textContent = Math.round(s / base * 100) + '%'; };
+const fit = () => { const iw = im.naturalWidth || 1600, ih = im.naturalHeight || 1130; im.style.width = iw + 'px';
+  base = s = Math.min(st.clientWidth / iw, st.clientHeight / ih); tx = (st.clientWidth - iw * s) / 2; ty = (st.clientHeight - ih * s) / 2; apply(); };
+const zoom = (f, cx = st.clientWidth / 2, cy = st.clientHeight / 2) => { const ns = Math.min(Math.max(s * f, base * 0.5), base * 12);
+  tx = cx - (cx - tx) * ns / s; ty = cy - (cy - ty) * ns / s; s = ns; apply(); };
+im.complete ? fit() : im.addEventListener('load', fit);
+window.addEventListener('resize', fit);
+document.getElementById('zin').onclick = () => zoom(1.4);
+document.getElementById('zout').onclick = () => zoom(1 / 1.4);
+document.getElementById('zfit').onclick = fit;
+st.addEventListener('wheel', e => { e.preventDefault(); const r = st.getBoundingClientRect(); zoom(e.deltaY < 0 ? 1.2 : 1 / 1.2, e.clientX - r.left, e.clientY - r.top); }, { passive: false });
+let drag = null; const pts = new Map();
+st.addEventListener('pointerdown', e => { st.setPointerCapture(e.pointerId); pts.set(e.pointerId, [e.clientX, e.clientY]); drag = [e.clientX - tx, e.clientY - ty]; st.classList.add('drag'); });
+st.addEventListener('pointermove', e => {
+  if (!pts.has(e.pointerId)) return;
+  const prev = [...pts.values()]; pts.set(e.pointerId, [e.clientX, e.clientY]);
+  if (pts.size === 2) { const now = [...pts.values()], d0 = Math.hypot(prev[0][0] - prev[1][0], prev[0][1] - prev[1][1]), d1 = Math.hypot(now[0][0] - now[1][0], now[0][1] - now[1][1]);
+    const r = st.getBoundingClientRect(); if (d0) zoom(d1 / d0, (now[0][0] + now[1][0]) / 2 - r.left, (now[0][1] + now[1][1]) / 2 - r.top); drag = null; return; }
+  if (drag) { tx = e.clientX - drag[0]; ty = e.clientY - drag[1]; apply(); }
+});
+const up = e => { pts.delete(e.pointerId); if (!pts.size) { drag = null; st.classList.remove('drag'); } else { const [p] = pts.values(); drag = [p[0] - tx, p[1] - ty]; } };
+st.addEventListener('pointerup', up); st.addEventListener('pointercancel', up);
+})();
+</script>
+</body></html>

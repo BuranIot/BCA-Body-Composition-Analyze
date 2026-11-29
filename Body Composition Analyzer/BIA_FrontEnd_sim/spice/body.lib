@@ -1,0 +1,29 @@
+* Tetrapolar body models for J2 (pins: 1 = I+, 2 = V+, 3 = V-, 4 = I-).
+* Pick one with the Sim.Name field of J2.
+*
+* BODY_ARM: electrode-skin contact on every electrode (gel electrode, Rct || Cdl),
+* short tissue paths from the current electrodes to the sense electrodes, and the
+* measured segment as a single-dispersion Cole model: Re || (Ri + Cm). Typical values, not measured.
+.subckt BODY_ARM IP VP VN IN
+RE1 IP B1 1k
+CE1 IP B1 47n
+RE2 VP B2 1k
+CE2 VP B2 47n
+RE3 VN B3 1k
+CE3 VN B3 47n
+RE4 IN B4 1k
+CE4 IN B4 47n
+RT1 B1 B2 30
+RE  B2 B3 600
+RI  B2 BM 400
+CM  BM B3 3.3n
+RT2 B3 B4 30
+.ends BODY_ARM
+*
+* BODY_R500: calibration load, a plain 500 ohm between V+ and V-, ideal electrodes.
+* With this load both channels must give Z = 500 ohm, 0 deg.
+.subckt BODY_R500 IP VP VN IN
+R1 IP VP 1m
+RZ VP VN 500
+R2 VN IN 1m
+.ends BODY_R500

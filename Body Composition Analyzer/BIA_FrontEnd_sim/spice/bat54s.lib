@@ -1,0 +1,11 @@
+* BAT54S series Schottky pair for KiCad/ngspice.
+* Diode model: Zetex/Diodes Inc. "BAT54 Spice Model v1.0" copied from diodes_schottky-diodes.txt.
+* Pins: 1 = A (anode of D1), 2 = K (cathode of D2), 3 = COM (D1 cathode / D2 anode).
+.subckt BAT54S A K COM
+D1 A COM BAT54
+D2 COM K BAT54
+.MODEL BAT54 D Is=649e-9 N=1.04 RS=2.09 IKF=20e-3
++XTI=2 EG=0.58
++CJO=12.4e-12 M=0.381 VJ=0.391
++BV=50 IBV=100e-6 ISR=431e-9 NR=4.99
+.ends BAT54S
