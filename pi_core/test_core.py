@@ -29,6 +29,34 @@ class Composition(unittest.TestCase):
         self.assertEqual((ff["ffm"], ff["muscle"]), (wa["ffm"], wa["muscle"]))
         self.assertEqual(ff["placement"], "finger")
 
+    def test_lu2016_hand_to_hand_alternative(self):
+        c = bia.composition(True, 30, 170, 70, 600, 0, "finger", finger_scale=0.625)
+        # 0.537*170^2/600 - 0.126*30 + 0.217*70 + 18.235, on unscaled |Z|
+        self.assertAlmostEqual(c["alt"]["lu2016"]["ffm"], 55.51, places=2)
+        self.assertNotIn("lu2016", bia.composition(True, 30, 170, 70, 600, 0, "wrist_ankle")["alt"])
+
+    def test_hand_grip_uses_sun2003_unscaled(self):
+        c = bia.composition(True, 30, 170, 70, 500, -50, "hand", finger_scale=0.625)
+        wa = bia.composition(True, 30, 170, 70, 500, -50, "wrist_ankle")
+        self.assertEqual((c["ffm"], c["tbw"]), (wa["ffm"], wa["tbw"]))  # finger_scale not applied
+        self.assertIn("lu2016", c["alt"])
+        self.assertIn("kyle2001", c["alt"])
+
+    def test_sun2003_main_with_kyle_backup(self):
+        c = bia.composition(True, 30, 170, 70, 500, -50, "wrist_ankle")
+        # Sun 2003 male: -10.68 + 0.65*57.8 + 0.26*70 + 0.02*500 ; TBW 1.20 + 0.45*57.8 + 0.18*70
+        self.assertAlmostEqual(c["ffm"], 55.09, places=2)
+        self.assertAlmostEqual(c["tbw"], 39.81, places=2)
+        self.assertTrue(c["formula"].startswith("sun2003"))
+        # Kyle 2001: -4.104 + 0.518*57.8 + 0.231*70 + 0.130*50 + 4.229
+        self.assertAlmostEqual(c["alt"]["kyle2001"]["ffm"], 52.74, places=2)
+        # Deurenberg 1991: 0.34*57.8 + 15.34*1.7 + 0.273*70 - 0.127*30 + 4.56 - 12.44
+        self.assertAlmostEqual(c["alt"]["deurenberg1991"]["ffm"], 53.15, places=2)
+        # finger readings use the scaled R for every wrist-ankle equation
+        f = bia.composition(True, 30, 170, 70, 800, -80, "finger", finger_scale=0.625)
+        self.assertEqual(f["alt"]["kyle2001"], c["alt"]["kyle2001"])
+        self.assertEqual(f["ffm"], c["ffm"])
+
     def test_old_database_gets_new_columns(self):
         with tempfile.TemporaryDirectory() as d:
             path = os.path.join(d, "old.db")

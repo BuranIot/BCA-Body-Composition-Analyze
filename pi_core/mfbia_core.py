@@ -8,7 +8,7 @@ Endpoints (JSON in, JSON out; errors are {"ok": false, "error": "..."}):
     GET  /status            connection, firmware, calibration state
     POST /connect           {port, baud} open the serial port and PING it
     POST /contact           quick reading at each enabled frequency
-    POST /scan              {name, male, age, height_cm, weight_kg, placement} start a sweep
+    POST /scan              {name, male, age, height_cm, weight_kg, placement: finger|wrist_ankle|hand} start a sweep
     GET  /scan              progress, live wave, then the result or error
     POST /scan/cancel       STOP the sweep
     POST /calibrate         measure the 1 kohm reference
@@ -134,7 +134,7 @@ class Core:
             if key not in subj:
                 raise ValueError(f"missing {key}")
         if subj.setdefault("placement", "finger") not in bia.PLACEMENTS:
-            raise ValueError("placement must be finger or wrist_ankle")
+            raise ValueError("placement must be one of " + ", ".join(bia.PLACEMENTS))
         with self.scan_lock:
             if self.scan["state"] == "running":
                 raise Busy("A scan is already running")
