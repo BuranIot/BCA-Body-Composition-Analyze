@@ -80,7 +80,7 @@ static void on_continue(lv_event_t *e)
         return;
     s.age = (int)age;
     s.male = lv_dropdown_get_selected(sex_dd) == 0;
-    s.wrist_ankle = lv_dropdown_get_selected(place_dd) == 1;
+    s.placement = (int)lv_dropdown_get_selected(place_dd);
     app_subject = s;
     ui_electrodes_show();
 }
@@ -163,8 +163,8 @@ void ui_subject_show(bool prefill)
     lv_obj_set_flex_align(r3, LV_FLEX_ALIGN_START, LV_FLEX_ALIGN_CENTER, LV_FLEX_ALIGN_CENTER);
     ui_caption(r3, "Electrodes");
     place_dd = lv_dropdown_create(r3);
-    lv_dropdown_set_options(place_dd, "Finger - finger\nWrist - ankle");
-    lv_dropdown_set_selected(place_dd, prefill && s->wrist_ankle);
+    lv_dropdown_set_options(place_dd, "Finger - finger\nWrist - ankle\nHand grip");
+    lv_dropdown_set_selected(place_dd, prefill ? s->placement : PLACE_FINGER);
     lv_obj_set_flex_grow(place_dd, 1);
     lv_obj_set_style_text_font(place_dd, F14, 0);
     ui_label(left, "Used for research estimates only.\nCheck details before continuing.", F12, ui_c->dim);

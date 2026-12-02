@@ -36,7 +36,7 @@ static void on_next(lv_event_t *e)
 
 void ui_electrodes_show(void)
 {
-    bool wa = app_subject.wrist_ankle;
+    bool wa = app_subject.placement == PLACE_WRIST_ANKLE;
     lv_obj_t *scr = ui_screen_create();
     ui_header(scr, "Electrode setup", wa ? "Step 2 of 4 • Wrist to ankle" : "Step 2 of 4 • Hand to hand", on_back);
     lv_obj_t *body = ui_body(scr, true);
@@ -98,7 +98,14 @@ void ui_electrodes_show(void)
         "V- ankle, I- top of foot (5 cm apart)",
         "Arms and legs apart, off metal",
     };
-    const char **steps = wa ? wrist : finger;
+    static const char *grip[] = {
+        "Sit and rest for 5 minutes",
+        "Clean and dry both palms",
+        "Remove rings and watches",
+        "Fingers round I plates, palms on V plates",
+        "Keep arms away from the body",
+    };
+    const char **steps = wa ? wrist : app_subject.placement == PLACE_HAND ? grip : finger;
     for (unsigned i = 0; i < 5; i++) {
         lv_obj_t *r = ui_row(list);
         ui_label(r, LV_SYMBOL_OK, F14, ui_c->primary);

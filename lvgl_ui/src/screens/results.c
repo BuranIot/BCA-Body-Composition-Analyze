@@ -165,7 +165,7 @@ void ui_results_show(bool already_saved)
     strftime(when, sizeof when, "%d %b %Y %H:%M", localtime(&r->time));
     snprintf(sub, sizeof sub, "%s • %s, %d y • %.0f cm • %.1f kg • %s • %s", r->s.name,
              r->s.male ? "Male" : "Female", r->s.age, r->s.height_cm, r->s.weight_kg,
-             r->s.wrist_ankle ? "wrist-ankle" : "finger-finger", when);
+             place_label[r->s.placement], when);
     lv_obj_t *scr = ui_screen_create();
     ui_header(scr, "Measurement results", sub, on_back);
     lv_obj_t *body = ui_body(scr, true);

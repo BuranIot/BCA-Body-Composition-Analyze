@@ -1,5 +1,8 @@
 #include "core_link.h"
 
+const char *const place_key[PLACE_COUNT] = {"finger", "wrist_ankle", "hand"};
+const char *const place_label[PLACE_COUNT] = {"finger-finger", "wrist-ankle", "hand grip"};
+
 #include <arpa/inet.h>
 #include <stdio.h>
 #include <stdlib.h>
@@ -264,7 +267,10 @@ static void record(const char *v, record_t *r)
     r->r.tbw = jnum(jget(v, "tbw"), 0);
     char pl[16] = "";
     jstr(jget(v, "placement"), pl, sizeof pl);
-    r->s.wrist_ankle = !strcmp(pl, "wrist_ankle");
+    r->s.placement = PLACE_FINGER; /* old records have no placement */
+    for (int i = 0; i < PLACE_COUNT; i++)
+        if (!strcmp(pl, place_key[i]))
+            r->s.placement = i;
     r->r.phase = jnum(jget(v, "phase"), 0);
     r->r.bmi = jnum(jget(v, "bmi"), 0);
     points(jget(v, "points"), r->pt);
@@ -344,7 +350,7 @@ bool core_scan_start(const subject_t *s, char *err, size_t errsz)
              "{\"name\":\"%s\",\"male\":%s,\"age\":%d,\"height_cm\":%.1f,\"weight_kg\":%.1f,"
              "\"placement\":\"%s\"}",
              name, s->male ? "true" : "false", s->age, s->height_cm, s->weight_kg,
-             s->wrist_ankle ? "wrist_ankle" : "finger");
+             place_key[s->placement]);
     char *j = post("/scan", body, err, errsz);
     bool r = ok(j, err, errsz);
     free(j);

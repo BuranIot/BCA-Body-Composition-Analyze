@@ -27,8 +27,13 @@ typedef struct {
     bool male;
     int age;
     double height_cm, weight_kg;
-    bool wrist_ankle; /* electrode placement; false = finger to finger */
+    int placement; /* PLACE_* electrode placement */
 } subject_t;
+
+/* Same order as PLACEMENTS in pi_core/bia.py */
+enum { PLACE_FINGER, PLACE_WRIST_ANKLE, PLACE_HAND, PLACE_COUNT };
+extern const char *const place_key[PLACE_COUNT];   /* JSON value */
+extern const char *const place_label[PLACE_COUNT]; /* shown to the user */
 
 typedef struct {
     double body_fat, ffm, fat_mass, muscle, tbw, phase, bmi; /* %, kg, kg, kg, L, deg, kg/m2 */
